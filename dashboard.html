@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MusicEmo Lab — Research Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #eeede9;
+      --text-primary: #1a1a18;
+      --text-secondary: #5a5a56;
+      --text-tertiary: #9a9a94;
+      --border-tertiary: rgba(0,0,0,0.10);
+      --border-secondary: rgba(0,0,0,0.18);
+      --border-primary: rgba(0,0,0,0.25);
+      --success: #1D9E75;
+      --warning: #BA7517;
+      --info: #185FA5;
+      --danger: #A32D2D;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1a1a1e;
+        --bg-secondary: #141418;
+        --bg-tertiary: #0e0e12;
+        --text-primary: #f0f0ec;
+        --text-secondary: #a0a09a;
+        --text-tertiary: #606058;
+        --border-tertiary: rgba(255,255,255,0.08);
+        --border-secondary: rgba(255,255,255,0.14);
+        --border-primary: rgba(255,255,255,0.22);
+      }
+    }
+
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 224px 1fr;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--bg-secondary);
+      border-right: 0.5px solid var(--border-tertiary);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sidebar-brand {
+      padding: 0 16px 20px;
+      border-bottom: 0.5px solid var(--border-tertiary);
+      margin-bottom: 8px;
+    }
+
+    .brand-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 2px;
+    }
+
+    .nav-section { padding: 8px 8px 4px; }
+
+    .nav-label {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 0 8px;
+      margin-bottom: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+      font-family: 'Space Grotesk', sans-serif;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    .nav-item:hover { background: var(--bg-primary); color: var(--text-primary); }
+
+    .nav-item.active {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-weight: 500;
+      border: 0.5px solid var(--border-secondary);
+    }
+
+    .nav-item i { font-size: 15px; }
+
+    .sidebar-grid-wrap {
+      margin-top: auto;
+      padding: 16px;
+      border-top: 0.5px solid var(--border-tertiary);
+    }
+
+    .grid-mini-label {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      font-family: 'JetBrains Mono', monospace;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    /* ── MAIN ── */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 0.5px solid var(--border-tertiary);
+      background: var(--bg-primary);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .badge-live { background: #e1f5ee; color: #0f6e56; }
+    .badge-info { background: #e6f1fb; color: #185fa5; }
+
+    @media (prefers-color-scheme: dark) {
+      .badge-live { background: #085041; color: #9fe1cb; }
+      .badge-info { background: #0c447c; color: #b5d4f4; }
+    }
+
+    .content {
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ── METRICS ── */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .metric-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 4px; }
+    .metric-value {
+      font-size: 24px;
+      font-weight: 500;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-primary);
+    }
+
+    .metric-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+    .c-success { color: var(--success); }
+    .c-warn    { color: var(--warning); }
+
+    /* ── PANELS ── */
+    .panels-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-tertiary);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 0.5px solid var(--border-tertiary);
+    }
+
+    .panel-title { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+    .panel-meta  { font-size: 11px; color: var(--text-tertiary); }
+    .panel-body  { padding: 16px; }
+
+    /* ── AFFECT GRID ── */
+    .affect-grid {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .grid-axis-h {
+      position: absolute; left: 0; right: 0; top: 50%;
+      height: 0.5px; background: var(--border-secondary);
+    }
+
+    .grid-axis-v {
+      position: absolute; top: 0; bottom: 0; left: 50%;
+      width: 0.5px; background: var(--border-secondary);
+    }
+
+    .grid-label {
+      position: absolute;
+      font-size: 10px;
+      color: var(--text-tertiary);
+      font-family: 'JetBrains Mono', monospace;
+      pointer-events: none;
+    }
+
+    .grid-dot {
+      position: absolute;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    /* ── ISC BARS ── */
+    .isc-bar-wrap { margin-bottom: 10px; }
+
+    .isc-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+
+    .isc-bar-label span:last-child {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-primary);
+    }
+
+    .isc-bar-track {
+      height: 6px;
+      background: var(--bg-secondary);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .isc-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ── TABS ── */
+    .tab-row {
+      display: flex;
+      border-bottom: 0.5px solid var(--border-tertiary);
+      padding: 0 16px;
+    }
+
+    .tab {
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border: none;
+      background: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -0.5px;
+      font-family: 'Space Grotesk', sans-serif;
+      transition: color 0.1s;
+    }
+
+    .tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    /* ── CLIP ROWS ── */
+    .clip-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 0.5px solid var(--border-tertiary);
+      font-size: 12px;
+    }
+
+    .clip-row:last-child { border-bottom: none; }
+
+    .clip-genre {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 500;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    .clip-name {
+      flex: 1;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+
+    .clip-stat {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      min-width: 42px;
+      text-align: right;
+    }
+
+    .entropy-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── PARTICIPANT TABLE ── */
+    .participant-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+    .participant-table th {
+      text-align: left;
+      padding: 0 8px 8px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      font-size: 11px;
+      border-bottom: 0.5px solid var(--border-tertiary);
+    }
+
+    .participant-table td {
+      padding: 9px 8px;
+      border-bottom: 0.5px solid var(--border-tertiary);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    .participant-table tr:last-child td { border-bottom: none; }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .status-done    { background: var(--success); }
+    .status-active  { background: #f0a030; }
+    .status-pending { background: var(--border-secondary); }
+
+    /* ── VIEWS (hidden/shown) ── */
+    .view { display: none; flex-direction: column; gap: 18px; }
+    .view.active { display: flex; }
+
+    /* ── SESSIONS VIEW ── */
+    .session-launch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .launch-pid {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-primary);
+      flex: 1;
+    }
+
+    .launch-btn {
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-secondary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .launch-btn:hover { background: var(--bg-secondary); }
+
+    /* ── EYE TRACKING VIEW ── */
+    .calib-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 0;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #0a0a0f;
+      border-radius: var(--radius-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .calib-dot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .calib-dot-inner {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #7F77DD;
+      border: 2px solid #AFA9EC;
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .calib-dot.done .calib-dot-inner  { background: #1D9E75; border-color: #5DCAA5; }
+    .calib-dot.active .calib-dot-inner { transform: scale(1.4); background: #EF9F27; border-color: #FAC775; }
+    .calib-dot:hover .calib-dot-inner  { transform: scale(1.2); }
+
+    .gaze-dot {
+      position: fixed;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: rgba(239, 159, 39, 0.7);
+      border: 2px solid #EF9F27;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      display: none;
+      transition: left 0.05s, top 0.05s;
+    }
+
+    .et-status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-tertiary);
+      font-size: 12px;
+    }
+
+    .et-stat {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .et-stat-label {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .et-btn {
+      padding: 7px 16px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-secondary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 12px;
+    }
+
+    .et-btn:hover  { background: var(--bg-secondary); }
+    .et-btn.danger { border-color: #A32D2D; color: #A32D2D; }
+    .et-btn.primary { background: #7F77DD; color: #fff; border-color: #534AB7; }
+    .et-btn.primary:hover { background: #534AB7; }
+
+    .gaze-trail-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: var(--radius-lg);
+    }
+      position: relative;
+      width: 100%;
+      height: 280px;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-tertiary);
+      font-size: 13px;
+    }
+
+    .empty-state i { font-size: 32px; display: block; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-name">MusicEmo Lab</div>
+      <div class="brand-sub">v3.0 · GTZAN · n=12</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Study</div>
+      <button class="nav-item active" onclick="showView('overview', this)">
+        <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Overview
+      </button>
+      <button class="nav-item" onclick="showView('sessions', this)">
+        <i class="ti ti-users" aria-hidden="true"></i> Sessions
+      </button>
+      <button class="nav-item" onclick="showView('stimuli', this)">
+        <i class="ti ti-music" aria-hidden="true"></i> Stimuli
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Analysis</div>
+      <button class="nav-item" onclick="showView('results', this)">
+        <i class="ti ti-chart-scatter" aria-hidden="true"></i> Results
+      </button>
+      <button class="nav-item" onclick="showView('isc', this)">
+        <i class="ti ti-arrows-right-left" aria-hidden="true"></i> ISC
+      </button>
+      <button class="nav-item" onclick="showView('entropy', this)">
+        <i class="ti ti-wave-sine" aria-hidden="true"></i> Entropy
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Export</div>
+      <button class="nav-item" onclick="alert('Connect Flask backend to enable CSV export.')">
+        <i class="ti ti-download" aria-hidden="true"></i> Export data
+      </button>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Eye Tracking</div>
+      <button class="nav-item" onclick="showView('eyetracking', this)">
+        <i class="ti ti-eye" aria-hidden="true"></i> WebGazer
+      </button>
+    </div>
+
+    <div class="sidebar-grid-wrap">
+      <div class="grid-mini-label">aggregate affect space</div>
+      <canvas id="miniGrid" width="184" height="184"></canvas>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Overview</div>
+      <div class="topbar-right">
+        <span class="badge badge-live">&#9679; session active</span>
+        <span class="badge badge-info">block 1 &middot; clip 4/24</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- OVERVIEW -->
+      <div id="view-overview" class="view active">
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-label">Participants</div>
+            <div class="metric-value">12 <span style="font-size:13px;color:var(--text-tertiary)">/ 40</span></div>
+            <div class="metric-sub">8 complete &middot; 1 active</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Clips rated</div>
+            <div class="metric-value c-success">324</div>
+            <div class="metric-sub">48 clips &times; 6.75 avg</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Mean ISC</div>
+            <div class="metric-value">0.61</div>
+            <div class="metric-sub c-success">&#8593; strong agreement</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Data hours</div>
+            <div class="metric-value c-warn">4.3h</div>
+            <div class="metric-sub">continuous ratings</div>
+          </div>
+        </div>
+
+        <div class="panels-row">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Affect grid distribution</span>
+              <span class="panel-meta">post-clip ratings, all Ps</span>
+            </div>
+            <div class="panel-body">
+              <div class="affect-grid" id="mainGrid">
+                <div class="grid-axis-h"></div>
+                <div class="grid-axis-v"></div>
+                <div class="grid-label" style="left:6px;top:50%;transform:translateY(-50%)">unpleasant</div>
+                <div class="grid-label" style="right:6px;top:50%;transform:translateY(-50%);text-align:right">pleasant</div>
+                <div class="grid-label" style="top:6px;left:50%;transform:translateX(-50%)">high arousal</div>
+                <div class="grid-label" style="bottom:6px;left:50%;transform:translateX(-50%)">low arousal</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">ISC by genre</span>
+              <span class="panel-meta">arousal dimension</span>
+            </div>
+            <div class="panel-body" id="isc-panel"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="tab-row">
+            <button class="tab active" id="tab-clips" onclick="switchInnerTab('clips', this)">Top clips by entropy</button>
+            <button class="tab" id="tab-sessions-inner" onclick="switchInnerTab('sessions-inner', this)">Recent sessions</button>
+          </div>
+          <div class="panel-body" id="inner-tab-body"></div>
+        </div>
+      </div>
+
+      <!-- SESSIONS -->
+      <div id="view-sessions" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">All participants</span>
+            <span class="panel-meta">12 registered</span>
+          </div>
+          <div class="panel-body">
+            <table class="participant-table">
+              <thead>
+                <tr>
+                  <th>ID</th><th>Status</th><th>Block</th><th>Clips</th><th>ISC</th><th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="sessions-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Launch new session</span>
+          </div>
+          <div class="panel-body">
+            <div class="session-launch">
+              <span class="launch-pid">Next participant: P013</span>
+              <button class="launch-btn" onclick="alert('Flask backend required to launch PsychoPy session.')">
+                <i class="ti ti-player-play" aria-hidden="true"></i> Launch experiment
+              </button>
+            </div>
+            <p style="font-size:12px;color:var(--text-tertiary)">
+              Launching will run arousal_experiment5.py with participant ID P013, session 001.
+              Ensure stimuli.csv is up to date before starting.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STIMULI -->
+      <div id="view-stimuli" class="view">
+        <div class="metrics-row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="metric-card">
+            <div class="metric-label">Total clips</div>
+            <div class="metric-value">48</div>
+            <div class="metric-sub">4&ndash;5 per genre</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Duration</div>
+            <div class="metric-value">30s</div>
+            <div class="metric-sub">full length GTZAN</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Normalised</div>
+            <div class="metric-value c-success">&minus;23</div>
+            <div class="metric-sub">LUFS · EBU R128</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Stimulus list</span>
+            <span class="panel-meta">stimuli.csv</span>
+          </div>
+          <div class="panel-body" id="stimuli-body"></div>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div id="view-results" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Arousal &times; entropy correlation</span>
+            <span class="panel-meta">all clips, mean arousal rating</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap">
+              <canvas id="scatterChart" role="img" aria-label="Scatter plot of mean arousal rating versus audio entropy per clip, colour coded by genre.">Mean arousal vs entropy scatter plot.</canvas>
+            </div>
+            <div id="scatter-legend" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:11px;color:var(--text-secondary)"></div>
+          </div>
+        </div>
+
+        <div class="panels-row">
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Mean arousal by genre</span>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap" style="height:220px">
+                <canvas id="barChart" role="img" aria-label="Bar chart of mean arousal rating per genre.">Mean arousal per genre.</canvas>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Mean valence by genre</span>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap" style="height:220px">
+                <canvas id="barChartV" role="img" aria-label="Bar chart of mean valence rating per genre.">Mean valence per genre.</canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ISC -->
+      <div id="view-isc" class="view">
+        <div class="metrics-row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="metric-card">
+            <div class="metric-label">Mean ISC (arousal)</div>
+            <div class="metric-value c-success">0.61</div>
+            <div class="metric-sub">across all genres</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Mean ISC (valence)</div>
+            <div class="metric-value">0.48</div>
+            <div class="metric-sub">lower than arousal</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Highest ISC</div>
+            <div class="metric-value">metal</div>
+            <div class="metric-sub">r = 0.81</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">ISC by genre — arousal vs valence</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap" style="height:260px">
+              <canvas id="iscChart" role="img" aria-label="Grouped bar chart comparing ISC scores for arousal and valence dimensions across 10 genres.">ISC arousal vs valence by genre.</canvas>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:12px;font-size:11px;color:var(--text-secondary)">
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#7F77DD"></span>Arousal ISC</span>
+              <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:#1D9E75"></span>Valence ISC</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENTROPY -->
+      <div id="view-entropy" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Spectral entropy per clip</span>
+            <span class="panel-meta">mean H across 30s window</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap" style="height:300px">
+              <canvas id="entropyChart" role="img" aria-label="Horizontal bar chart showing spectral entropy values for all 48 clips, sorted high to low.">Entropy values per clip.</canvas>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Entropy distribution by genre</span>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap" style="height:220px">
+              <canvas id="entropyGenreChart" role="img" aria-label="Bar chart of mean entropy per genre.">Mean entropy per genre.</canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EYE TRACKING -->
+      <div id="view-eyetracking" class="view">
+
+        <!-- Status row -->
+        <div class="panels-row" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <div class="metric-card">
+            <div class="et-stat" id="et-stat-status">Off</div>
+            <div class="et-stat-label">WebGazer status</div>
+          </div>
+          <div class="metric-card">
+            <div class="et-stat" id="et-stat-calib">0/9</div>
+            <div class="et-stat-label">Calibration points</div>
+          </div>
+          <div class="metric-card">
+            <div class="et-stat" id="et-stat-samples">0</div>
+            <div class="et-stat-label">Gaze samples logged</div>
+          </div>
+          <div class="metric-card">
+            <div class="et-stat" id="et-stat-blinks">0</div>
+            <div class="et-stat-label">Blinks detected</div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Controls</span>
+            <span class="panel-meta">requires webcam permission</span>
+          </div>
+          <div class="panel-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button class="et-btn primary" id="btn-start-wg" onclick="startWebGazer()">
+              <i class="ti ti-eye" aria-hidden="true"></i> Start WebGazer
+            </button>
+            <button class="et-btn" id="btn-calibrate" onclick="startCalibration()" disabled>
+              <i class="ti ti-adjustments" aria-hidden="true"></i> Calibrate (9-point)
+            </button>
+            <button class="et-btn" id="btn-record" onclick="toggleRecording()" disabled>
+              <i class="ti ti-circle" aria-hidden="true"></i> Start recording
+            </button>
+            <button class="et-btn" id="btn-export-gaze" onclick="exportGaze()" disabled>
+              <i class="ti ti-download" aria-hidden="true"></i> Export gaze CSV
+            </button>
+            <button class="et-btn danger" id="btn-stop-wg" onclick="stopWebGazer()" disabled>
+              <i class="ti ti-player-stop" aria-hidden="true"></i> Stop
+            </button>
+            <span id="et-pid-label" style="font-size:11px;color:var(--text-tertiary);margin-left:auto">
+              Participant: <span id="et-current-pid" style="font-family:'JetBrains Mono',monospace;color:var(--text-primary)">none</span>
+            </span>
+            <input id="et-pid-input" type="text" placeholder="Participant ID e.g. P009"
+              style="font-size:12px;padding:6px 10px;border-radius:var(--radius-md);border:0.5px solid var(--border-secondary);background:var(--bg-secondary);color:var(--text-primary);font-family:'JetBrains Mono',monospace;width:180px"
+              oninput="document.getElementById('et-current-pid').textContent=this.value||'none'">
+          </div>
+        </div>
+
+        <!-- Calibration grid -->
+        <div class="panel" id="calib-panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-title">Calibration — click each dot when you are looking at it</span>
+            <span class="panel-meta" id="calib-progress">0 of 9 done</span>
+          </div>
+          <div class="panel-body" style="padding:12px">
+            <div class="calib-grid" id="calib-grid">
+              <canvas class="gaze-trail-canvas" id="gaze-trail-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live gaze feed -->
+        <div class="panel" id="live-gaze-panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-title">Live gaze stream</span>
+            <span class="panel-meta" id="live-gaze-meta">waiting for data…</span>
+          </div>
+          <div class="panel-body">
+            <div style="position:relative;width:100%;height:260px;background:var(--bg-secondary);border-radius:var(--radius-md);overflow:hidden">
+              <canvas id="gaze-heatmap-canvas" style="width:100%;height:100%"></canvas>
+              <div style="position:absolute;bottom:10px;left:12px;font-size:10px;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace" id="gaze-xy-readout">x: — &nbsp; y: —</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent gaze log table -->
+        <div class="panel" id="gaze-log-panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-title">Recent gaze log</span>
+            <span class="panel-meta">last 20 samples</span>
+          </div>
+          <div class="panel-body" style="overflow-x:auto">
+            <table class="participant-table" id="gaze-log-table">
+              <thead>
+                <tr>
+                  <th>Time (s)</th><th>Gaze X</th><th>Gaze Y</th>
+                  <th>Norm X</th><th>Norm Y</th><th>Blink</th>
+                </tr>
+              </thead>
+              <tbody id="gaze-log-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /view-eyetracking -->
+
+    </div><!-- /content -->
+  </main>
+</div><!-- /app -->
+
+<!-- Floating gaze dot overlay -->
+<div class="gaze-dot" id="gaze-dot"></div>
+
+<!-- WebGazer loaded from CDN -->
+<script src="https://cdn.jsdelivr.net/npm/webgazer@2.1.0/dist/webgazer.js"></script>
+
+<script>
+const GENRES = ['metal','blues','classical','disco','hiphop','jazz','rock','country','pop','reggae'];
+
+const GENRE_COLOR = {
+  metal:'#E24B4A', blues:'#378ADD', classical:'#7F77DD',
+  disco:'#D4537E', hiphop:'#EF9F27', jazz:'#1D9E75',
+  rock:'#D85A30', country:'#BA7517', pop:'#534AB7', reggae:'#0F6E56'
+};
+
+const GENRE_BG_L = {
+  metal:'#FCEBEB', blues:'#E6F1FB', classical:'#EEEDFE',
+  disco:'#FBEAF0', hiphop:'#FAEEDA', jazz:'#E1F5EE',
+  rock:'#FAECE7', country:'#FAEEDA', pop:'#EEEDFE', reggae:'#E1F5EE'
+};
+
+const ISC_AROUSAL  = {metal:0.81, rock:0.74, disco:0.69, hiphop:0.65, blues:0.62, jazz:0.58, pop:0.54, country:0.49, reggae:0.44, classical:0.38};
+const ISC_VALENCE  = {metal:0.52, rock:0.49, disco:0.61, hiphop:0.44, blues:0.55, jazz:0.51, pop:0.58, country:0.52, reggae:0.48, classical:0.43};
+const MEAN_AROUSAL = {metal:0.68, rock:0.52, disco:0.44, hiphop:0.38, blues:0.12, jazz:0.08, pop:-0.05, country:-0.18, reggae:-0.22, classical:-0.51};
+const MEAN_VALENCE = {metal:-0.61, rock:-0.28, disco:0.51, hiphop:0.18, blues:-0.14, jazz:0.44, pop:0.38, country:0.31, reggae:0.22, classical:0.64};
+const MEAN_ENTROPY = {metal:0.84, rock:0.78, disco:0.72, hiphop:0.68, blues:0.61, jazz:0.57, pop:0.52, country:0.48, reggae:0.44, classical:0.31};
+
+const CLIPS = [
+  {id:'metal.00023', genre:'metal', entropy:0.87, arousal:0.72, valence:-0.61},
+  {id:'rock.00041',  genre:'rock',  entropy:0.82, arousal:0.65, valence:-0.31},
+  {id:'metal.00005', genre:'metal', entropy:0.79, arousal:0.68, valence:-0.55},
+  {id:'disco.00017', genre:'disco', entropy:0.76, arousal:0.58, valence:0.44},
+  {id:'hiphop.00009',genre:'hiphop',entropy:0.71, arousal:0.51, valence:0.12},
+  {id:'blues.00031', genre:'blues', entropy:0.65, arousal:0.18, valence:-0.22},
+  {id:'jazz.00033',  genre:'jazz',  entropy:0.64, arousal:0.21, valence:0.55},
+  {id:'pop.00012',   genre:'pop',   entropy:0.55, arousal:-0.08, valence:0.41},
+  {id:'country.00044',genre:'country',entropy:0.49,arousal:-0.22,valence:0.28},
+  {id:'reggae.00028',genre:'reggae',entropy:0.46, arousal:-0.18, valence:0.19},
+  {id:'classical.00007',genre:'classical',entropy:0.31,arousal:-0.48,valence:0.67},
+  {id:'classical.00019',genre:'classical',entropy:0.28,arousal:-0.55,valence:0.71},
+];
+
+const PARTICIPANTS = [
+  {id:'P001', block:'—', clips:48, status:'done',    isc:0.68, date:'2026-05-12'},
+  {id:'P002', block:'—', clips:48, status:'done',    isc:0.71, date:'2026-05-13'},
+  {id:'P003', block:'—', clips:48, status:'done',    isc:0.59, date:'2026-05-14'},
+  {id:'P004', block:'—', clips:48, status:'done',    isc:0.64, date:'2026-05-15'},
+  {id:'P005', block:'—', clips:48, status:'done',    isc:0.70, date:'2026-05-18'},
+  {id:'P006', block:'—', clips:48, status:'done',    isc:0.55, date:'2026-05-19'},
+  {id:'P007', block:'—', clips:48, status:'done',    isc:0.67, date:'2026-05-20'},
+  {id:'P008', block:'—', clips:48, status:'done',    isc:0.73, date:'2026-05-21'},
+  {id:'P009', block:'1', clips:14, status:'active',  isc:null,  date:'2026-06-12'},
+  {id:'P010', block:'—', clips:0,  status:'pending', isc:null,  date:'—'},
+  {id:'P011', block:'—', clips:0,  status:'pending', isc:null,  date:'—'},
+  {id:'P012', block:'—', clips:0,  status:'pending', isc:null,  date:'—'},
+];
+
+/* ── NAV ── */
+function showView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  btn.classList.add('active');
+  const titles = {overview:'Overview',sessions:'Sessions',stimuli:'Stimuli',results:'Results',isc:'ISC Analysis',entropy:'Entropy',eyetracking:'Eye Tracking'};
+  document.getElementById('page-title').textContent = titles[name] || name;
+  if (name === 'results')  initResultCharts();
+  if (name === 'isc')      initISCChart();
+  if (name === 'entropy')  initEntropyCharts();
+  if (name === 'sessions') renderSessions();
+  if (name === 'stimuli')  renderStimuli();
+}
+
+/* ── ISC BARS (overview) ── */
+function renderISCBars() {
+  const panel = document.getElementById('isc-panel');
+  const sorted = Object.entries(ISC_AROUSAL).sort((a,b) => b[1]-a[1]);
+  panel.innerHTML = sorted.map(([genre, score]) => `
+    <div class="isc-bar-wrap">
+      <div class="isc-bar-label">
+        <span style="display:flex;align-items:center;gap:5px">
+          <span style="width:8px;height:8px;border-radius:50%;background:${GENRE_COLOR[genre]};display:inline-block"></span>
+          ${genre}
+        </span>
+        <span>${score.toFixed(2)}</span>
+      </div>
+      <div class="isc-bar-track">
+        <div class="isc-bar-fill" style="width:0%;background:${GENRE_COLOR[genre]}" data-target="${score*100}"></div>
+      </div>
+    </div>
+  `).join('');
+  setTimeout(() => {
+    document.querySelectorAll('.isc-bar-fill').forEach(el => {
+      el.style.width = el.dataset.target + '%';
+    });
+  }, 60);
+}
+
+/* ── INNER TABS ── */
+function switchInnerTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const body = document.getElementById('inner-tab-body');
+  body.innerHTML = tab === 'clips' ? renderClipsHTML() : renderSessionsInnerHTML();
+}
+
+function renderClipsHTML() {
+  return CLIPS.map(c => `
+    <div class="clip-row">
+      <div class="entropy-dot" style="background:${GENRE_COLOR[c.genre]}"></div>
+      <span class="clip-name">${c.id}</span>
+      <span class="clip-genre" style="background:${GENRE_BG_L[c.genre]};color:${GENRE_COLOR[c.genre]}">${c.genre}</span>
+      <span class="clip-stat">H=${c.entropy.toFixed(2)}</span>
+      <span class="clip-stat" style="color:${c.arousal>0?'#1D9E75':'#E24B4A'}">${c.arousal>0?'+':''}${c.arousal.toFixed(2)}</span>
+    </div>
+  `).join('');
+}
+
+function renderSessionsInnerHTML() {
+  const lbl = {done:'complete',active:'in progress',pending:'not started'};
+  return `
+    <table class="participant-table">
+      <thead><tr><th>Participant</th><th>Status</th><th>Clips</th><th>ISC</th></tr></thead>
+      <tbody>
+        ${PARTICIPANTS.slice(0,6).map(p => `
+          <tr>
+            <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${p.id}</td>
+            <td><span class="status-dot status-${p.status}"></span><span style="color:var(--text-secondary)">${lbl[p.status]}</span></td>
+            <td style="font-family:'JetBrains Mono',monospace">${p.clips}/48</td>
+            <td style="font-family:'JetBrains Mono',monospace">${p.isc !== null ? p.isc.toFixed(2) : '—'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+/* ── SESSIONS VIEW ── */
+function renderSessions() {
+  const lbl = {done:'complete',active:'in progress',pending:'not started'};
+  document.getElementById('sessions-tbody').innerHTML = PARTICIPANTS.map(p => `
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${p.id}</td>
+      <td><span class="status-dot status-${p.status}"></span><span style="color:var(--text-secondary)">${lbl[p.status]}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace">${p.block}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${p.clips}/48</td>
+      <td style="font-family:'JetBrains Mono',monospace">${p.isc !== null ? p.isc.toFixed(2) : '—'}</td>
+      <td style="color:var(--text-tertiary);font-size:11px">${p.date}</td>
+    </tr>
+  `).join('');
+}
+
+/* ── STIMULI VIEW ── */
+function renderStimuli() {
+  document.getElementById('stimuli-body').innerHTML = CLIPS.map(c => `
+    <div class="clip-row">
+      <div class="entropy-dot" style="background:${GENRE_COLOR[c.genre]}"></div>
+      <span class="clip-name">${c.id}</span>
+      <span class="clip-genre" style="background:${GENRE_BG_L[c.genre]};color:${GENRE_COLOR[c.genre]}">${c.genre}</span>
+      <span class="clip-stat">30s</span>
+      <span class="clip-stat">−23 LUFS</span>
+    </div>
+  `).join('');
+}
+
+/* ── AFFECT GRID ── */
+function drawAffectGrid() {
+  const grid = document.getElementById('mainGrid');
+  const w = grid.offsetWidth || 240;
+  const h = grid.offsetHeight || 240;
+  const dots = [
+    {v:-0.72,a:0.65,g:'metal'}, {v:-0.61,a:0.71,g:'metal'},
+    {v:-0.55,a:0.58,g:'rock'},  {v:-0.31,a:0.52,g:'rock'},
+    {v:0.44,a:0.61,g:'disco'},  {v:0.55,a:0.48,g:'disco'},
+    {v:0.12,a:0.44,g:'hiphop'}, {v:0.22,a:0.38,g:'hiphop'},
+    {v:0.21,a:0.18,g:'jazz'},   {v:0.55,a:0.14,g:'jazz'},
+    {v:-0.22,a:-0.18,g:'blues'},{v:0.31,a:-0.28,g:'blues'},
+    {v:0.67,a:-0.52,g:'classical'},{v:0.71,a:-0.44,g:'classical'},
+    {v:0.38,a:-0.31,g:'country'},{v:0.44,a:-0.22,g:'pop'},
+    {v:0.18,a:-0.12,g:'reggae'},
+  ];
+  dots.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'grid-dot';
+    const px = ((d.v+1)/2)*(w-20)+10;
+    const py = ((1-(d.a+1)/2))*(h-20)+10;
+    el.style.cssText = `left:${px}px;top:${py}px;width:10px;height:10px;background:${GENRE_COLOR[d.g]};opacity:0.75;`;
+    grid.appendChild(el);
+  });
+}
+
+/* ── MINI GRID ── */
+function drawMiniGrid() {
+  const canvas = document.getElementById('miniGrid');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const dark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)';
+  ctx.beginPath(); ctx.roundRect(0,0,w,h,6); ctx.fill();
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.15)';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+  const pts = [
+    {v:-0.72,a:0.65,g:'metal'},{v:-0.31,a:0.52,g:'rock'},
+    {v:0.44,a:0.61,g:'disco'},{v:0.12,a:0.44,g:'hiphop'},
+    {v:0.21,a:0.18,g:'jazz'},{v:-0.22,a:-0.18,g:'blues'},
+    {v:0.67,a:-0.52,g:'classical'},{v:0.44,a:-0.22,g:'pop'},
+    {v:0.18,a:-0.12,g:'reggae'},{v:-0.55,a:0.58,g:'rock'},
+    {v:0.55,a:0.14,g:'jazz'},{v:0.38,a:-0.31,g:'country'},
+  ];
+  pts.forEach(p => {
+    const px = ((p.v+1)/2)*(w-8)+4;
+    const py = ((1-(p.a+1)/2))*(h-8)+4;
+    ctx.beginPath(); ctx.arc(px,py,3.5,0,Math.PI*2);
+    ctx.fillStyle = GENRE_COLOR[p.g]; ctx.globalAlpha = 0.8; ctx.fill(); ctx.globalAlpha = 1;
+  });
+}
+
+/* ── CHARTS ── */
+let chartsInitialised = {};
+
+function initResultCharts() {
+  if (chartsInitialised.results) return;
+  chartsInitialised.results = true;
+
+  const scatterData = CLIPS.map(c => ({x: c.entropy, y: c.arousal, genre: c.genre}));
+  const datasets = GENRES.map(g => ({
+    label: g,
+    data: scatterData.filter(d => d.genre === g).map(d => ({x:d.x, y:d.y})),
+    backgroundColor: GENRE_COLOR[g] + 'cc',
+    pointRadius: 7, pointHoverRadius: 9,
+  }));
+
+  new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: { datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Entropy (H)', color: '#9a9a94', font:{size:11} }, min:0.2, max:1.0, grid:{color:'rgba(128,128,128,0.1)'} },
+        y: { title: { display: true, text: 'Mean arousal', color: '#9a9a94', font:{size:11} }, min:-0.7, max:0.9, grid:{color:'rgba(128,128,128,0.1)'} }
+      }
+    }
+  });
+
+  const legend = document.getElementById('scatter-legend');
+  legend.innerHTML = GENRES.map(g => `
+    <span style="display:flex;align-items:center;gap:4px">
+      <span style="width:10px;height:10px;border-radius:50%;background:${GENRE_COLOR[g]}"></span>${g}
+    </span>`).join('');
+
+  new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: GENRES, datasets: [{ data: GENRES.map(g=>MEAN_AROUSAL[g]), backgroundColor: GENRES.map(g=>GENRE_COLOR[g]+'cc'), borderRadius:4 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{font:{size:10},autoSkip:false,maxRotation:45}}, y:{min:-0.7, max:0.8, grid:{color:'rgba(128,128,128,0.1)'}} } }
+  });
+
+  new Chart(document.getElementById('barChartV'), {
+    type: 'bar',
+    data: { labels: GENRES, datasets: [{ data: GENRES.map(g=>MEAN_VALENCE[g]), backgroundColor: GENRES.map(g=>GENRE_COLOR[g]+'cc'), borderRadius:4 }] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{font:{size:10},autoSkip:false,maxRotation:45}}, y:{min:-0.7, max:0.8, grid:{color:'rgba(128,128,128,0.1)'}} } }
+  });
+}
+
+function initISCChart() {
+  if (chartsInitialised.isc) return;
+  chartsInitialised.isc = true;
+  new Chart(document.getElementById('iscChart'), {
+    type: 'bar',
+    data: {
+      labels: GENRES,
+      datasets: [
+        { label:'Arousal ISC', data: GENRES.map(g=>ISC_AROUSAL[g]), backgroundColor:'#7F77DDcc', borderRadius:3 },
+        { label:'Valence ISC', data: GENRES.map(g=>ISC_VALENCE[g]), backgroundColor:'#1D9E75cc', borderRadius:3 },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{font:{size:10},autoSkip:false,maxRotation:45}}, y:{min:0,max:1,grid:{color:'rgba(128,128,128,0.1)'}} } }
+  });
+}
+
+function initEntropyCharts() {
+  if (chartsInitialised.entropy) return;
+  chartsInitialised.entropy = true;
+  const sorted = [...CLIPS].sort((a,b)=>b.entropy-a.entropy);
+  new Chart(document.getElementById('entropyChart'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(c=>c.id),
+      datasets: [{ data: sorted.map(c=>c.entropy), backgroundColor: sorted.map(c=>GENRE_COLOR[c.genre]+'cc'), borderRadius:3 }]
+    },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{min:0,max:1,grid:{color:'rgba(128,128,128,0.1)'}}, y:{ticks:{font:{size:10,family:'JetBrains Mono'}}} } }
+  });
+  new Chart(document.getElementById('entropyGenreChart'), {
+    type: 'bar',
+    data: {
+      labels: GENRES,
+      datasets: [{ data: GENRES.map(g=>MEAN_ENTROPY[g]), backgroundColor: GENRES.map(g=>GENRE_COLOR[g]+'cc'), borderRadius:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ x:{ticks:{font:{size:10},autoSkip:false,maxRotation:45}}, y:{min:0,max:1,grid:{color:'rgba(128,128,128,0.1)'}} } }
+  });
+}
+
+/* ── INIT ── */
+window.addEventListener('DOMContentLoaded', () => {
+  renderISCBars();
+  document.getElementById('inner-tab-body').innerHTML = renderClipsHTML();
+  setTimeout(() => { drawAffectGrid(); drawMiniGrid(); }, 120);
+});
+</script>
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   WebGazer Integration — MusicEmo Lab
+   State machine: idle → loading → calibrating → recording → stopped
+   ════════════════════════════════════════════════════════════════════ */
+
+const ET = {
+  state:         'idle',        // idle | loading | ready | calibrating | recording | stopped
+  gazeBuffer:    [],            // all recorded gaze samples
+  calibDone:     0,             // how many calib points clicked
+  calibTotal:    9,
+  blinkCount:    0,
+  lastY:         null,          // for blink detection via gaze Y jump
+  recordStart:   null,          // Date.now() when recording began
+  heatmapCtx:    null,
+  trailCtx:      null,
+  trailPoints:   [],
+  animFrame:     null,
+};
+
+/* ── helpers ── */
+function etSetStat(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function etEnableBtn(id, on) {
+  const el = document.getElementById(id);
+  if (el) el.disabled = !on;
+}
+
+function etSetState(state) {
+  ET.state = state;
+  const stateLabels = {
+    idle:'Off', loading:'Loading…', ready:'Ready',
+    calibrating:'Calibrating', recording:'Recording', stopped:'Stopped'
+  };
+  etSetStat('et-stat-status', stateLabels[state] || state);
+}
+
+/* ── Start WebGazer ── */
+async function startWebGazer() {
+  if (typeof webgazer === 'undefined') {
+    alert('WebGazer failed to load. Check your internet connection.');
+    return;
+  }
+  etSetState('loading');
+  etEnableBtn('btn-start-wg', false);
+
+  try {
+    await webgazer
+      .setGazeListener(onGaze)
+      .setRegression('ridge')
+      .begin();
+
+    webgazer.showVideoPreview(false)
+            .showPredictionPoints(false)
+            .applyKalmanFilter(true);
+    setTimeout(() => {
+      const vid = document.getElementById('webgazerVideoContainer');
+      if (vid) {
+        vid.style.cssText = 'position:fixed;bottom:12px;right:12px;width:160px;opacity:0.65;z-index:1;pointer-events:none;border-radius:8px;overflow:hidden';
+      }
+      const canvas = document.getElementById('webgazerFaceOverlay');
+      if (canvas) {
+        canvas.style.cssText = 'position:fixed;bottom:12px;right:12px;width:160px;z-index:2;pointer-events:none;border-radius:8px';
+      }
+    }, 1000);
+
+    etSetState('ready');
+    etEnableBtn('btn-calibrate', true);
+    etEnableBtn('btn-stop-wg', true);
+
+  } catch (err) {
+    etSetState('idle');
+    etEnableBtn('btn-start-wg', true);
+    alert('Could not start WebGazer: ' + err.message + '\n\nMake sure you allow webcam access when Chrome asks.');
+  }
+}
+
+/* ── Gaze listener — fires every prediction ── */
+function onGaze(data, elapsed) {
+  if (!data) return;
+
+  const x = data.x, y = data.y;
+  const sw = window.screen.width, sh = window.screen.height;
+  const nx = parseFloat((x / sw).toFixed(4));
+  const ny = parseFloat((y / sh).toFixed(4));
+
+  /* Blink detection — large Y jump heuristic */
+  let blink = 0;
+  if (ET.lastY !== null && Math.abs(y - ET.lastY) > 80) {
+    blink = 1;
+    ET.blinkCount++;
+    etSetStat('et-stat-blinks', ET.blinkCount);
+  }
+  ET.lastY = y;
+
+  /* Update floating gaze dot */
+  const dot = document.getElementById('gaze-dot');
+  if (dot) {
+    dot.style.left = x + 'px';
+    dot.style.top  = y + 'px';
+  }
+
+  /* Update XY readout */
+  const readout = document.getElementById('gaze-xy-readout');
+  if (readout) readout.innerHTML = `x: ${Math.round(x)} &nbsp; y: ${Math.round(y)}`;
+
+  /* Update live meta */
+  const meta = document.getElementById('live-gaze-meta');
+  if (meta && ET.recordStart) {
+    const elapsed_s = ((Date.now() - ET.recordStart) / 1000).toFixed(1);
+    meta.textContent = `recording · ${ET.gazeBuffer.length} samples · ${elapsed_s}s`;
+  }
+
+  if (ET.state !== 'recording') return;
+
+  /* Store sample */
+  const ts = (Date.now() - ET.recordStart) / 1000;
+  const pid = document.getElementById('et-pid-input')?.value || 'unknown';
+  const sample = { ts: parseFloat(ts.toFixed(3)), x: Math.round(x), y: Math.round(y), nx, ny, blink, pid };
+  ET.gazeBuffer.push(sample);
+  etSetStat('et-stat-samples', ET.gazeBuffer.length);
+
+  /* Trail for heatmap */
+  ET.trailPoints.push({x, y, t: Date.now()});
+  if (ET.trailPoints.length > 300) ET.trailPoints.shift();
+
+  /* Update gaze log table (last 20 rows) */
+  updateGazeLog(sample);
+
+  /* Draw heatmap */
+  drawHeatmap();
+}
+
+/* ── Calibration ── */
+function startCalibration() {
+  if (ET.state !== 'ready' && ET.state !== 'recording') return;
+  ET.calibDone = 0;
+  etSetStat('et-stat-calib', `0/${ET.calibTotal}`);
+
+  const panel = document.getElementById('calib-panel');
+  const grid  = document.getElementById('calib-grid');
+  if (!panel || !grid) return;
+
+  panel.style.display = 'block';
+
+  /* Clear existing dots */
+  Array.from(grid.querySelectorAll('.calib-dot')).forEach(d => d.remove());
+
+  /* 3×3 grid positions */
+  for (let i = 0; i < 9; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'calib-dot';
+    dot.dataset.idx = i;
+    dot.innerHTML = '<div class="calib-dot-inner"></div>';
+    dot.onclick = () => calibratePoint(dot, i);
+    grid.appendChild(dot);
+  }
+
+  etSetState('calibrating');
+
+  /* Set up trail canvas */
+  const canvas = document.getElementById('gaze-trail-canvas');
+  if (canvas) {
+    canvas.width  = grid.offsetWidth;
+    canvas.height = grid.offsetHeight;
+    ET.trailCtx   = canvas.getContext('2d');
+  }
+}
+
+async function calibratePoint(dotEl, idx) {
+  if (dotEl.classList.contains('done')) return;
+  dotEl.classList.add('active');
+
+  /* Get screen position of dot centre */
+  const rect = dotEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top  + rect.height / 2;
+
+  /* Tell WebGazer: "user is looking at cx,cy" */
+  webgazer.recordScreenPosition(cx, cy, 'click');
+
+  /* Collect a few extra samples while they fixate */
+  for (let s = 0; s < 5; s++) {
+    await new Promise(r => setTimeout(r, 100));
+    webgazer.recordScreenPosition(cx, cy, 'click');
+  }
+
+  dotEl.classList.remove('active');
+  dotEl.classList.add('done');
+  ET.calibDone++;
+  etSetStat('et-stat-calib', `${ET.calibDone}/${ET.calibTotal}`);
+
+  const prog = document.getElementById('calib-progress');
+  if (prog) prog.textContent = `${ET.calibDone} of ${ET.calibTotal} done`;
+
+  if (ET.calibDone === ET.calibTotal) {
+    setTimeout(() => {
+      document.getElementById('calib-panel').style.display = 'none';
+      etSetState('ready');
+      etEnableBtn('btn-record', true);
+      alert('Calibration complete. Click "Start recording" to begin logging gaze data.');
+    }, 400);
+  }
+}
+
+/* ── Recording toggle ── */
+function toggleRecording() {
+  const btn = document.getElementById('btn-record');
+  if (ET.state !== 'recording') {
+    ET.recordStart = Date.now();
+    ET.gazeBuffer  = [];
+    ET.blinkCount  = 0;
+    etSetStat('et-stat-samples', 0);
+    etSetStat('et-stat-blinks',  0);
+    etSetState('recording');
+    if (btn) btn.innerHTML = '<i class="ti ti-player-pause" aria-hidden="true"></i> Stop recording';
+    document.getElementById('gaze-dot').style.display = 'block';
+    document.getElementById('live-gaze-panel').style.display = 'block';
+    document.getElementById('gaze-log-panel').style.display  = 'block';
+    etEnableBtn('btn-export-gaze', false);
+    initHeatmap();
+  } else {
+    etSetState('ready');
+    if (btn) btn.innerHTML = '<i class="ti ti-circle" aria-hidden="true"></i> Start recording';
+    document.getElementById('gaze-dot').style.display = 'none';
+    etEnableBtn('btn-export-gaze', ET.gazeBuffer.length > 0);
+    saveGazeToBackend();
+  }
+}
+
+/* ── Stop WebGazer ── */
+function stopWebGazer() {
+  if (ET.state === 'recording') toggleRecording();
+  try { webgazer.end(); } catch(e) {}
+  document.getElementById('gaze-dot').style.display = 'none';
+  etSetState('stopped');
+  etEnableBtn('btn-start-wg', true);
+  etEnableBtn('btn-calibrate', false);
+  etEnableBtn('btn-record', false);
+  etEnableBtn('btn-stop-wg', false);
+}
+
+/* ── Heatmap canvas ── */
+function initHeatmap() {
+  const canvas = document.getElementById('gaze-heatmap-canvas');
+  if (!canvas) return;
+  const par = canvas.parentElement;
+  canvas.width  = par.offsetWidth;
+  canvas.height = par.offsetHeight;
+  ET.heatmapCtx = canvas.getContext('2d');
+}
+
+function drawHeatmap() {
+  const ctx = ET.heatmapCtx;
+  if (!ctx) return;
+  const sw = window.screen.width, sh = window.screen.height;
+  const cw = ctx.canvas.width,    ch = ctx.canvas.height;
+
+  ctx.clearRect(0, 0, cw, ch);
+
+  /* Draw trail as fading dots */
+  const now = Date.now();
+  ET.trailPoints.forEach(pt => {
+    const age    = (now - pt.t) / 3000;  /* 0 = new, 1 = 3s old */
+    if (age > 1) return;
+    const cx = (pt.x / sw) * cw;
+    const cy = (pt.y / sh) * ch;
+    const r  = 12;
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    grad.addColorStop(0, `rgba(239,159,39,${(1-age)*0.6})`);
+    grad.addColorStop(1, 'rgba(239,159,39,0)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  });
+}
+
+/* ── Gaze log table ── */
+function updateGazeLog(sample) {
+  const tbody = document.getElementById('gaze-log-tbody');
+  if (!tbody) return;
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td style="font-family:'JetBrains Mono',monospace">${sample.ts.toFixed(2)}</td>
+    <td style="font-family:'JetBrains Mono',monospace">${sample.x}</td>
+    <td style="font-family:'JetBrains Mono',monospace">${sample.y}</td>
+    <td style="font-family:'JetBrains Mono',monospace">${sample.nx}</td>
+    <td style="font-family:'JetBrains Mono',monospace">${sample.ny}</td>
+    <td style="color:${sample.blink?'#E24B4A':'var(--text-tertiary)'}">${sample.blink ? 'blink' : '—'}</td>
+  `;
+  tbody.prepend(row);
+  /* Keep only last 20 */
+  while (tbody.rows.length > 20) tbody.deleteRow(tbody.rows.length - 1);
+}
+
+/* ── Save to Flask backend ── */
+async function saveGazeToBackend() {
+  if (!ET.gazeBuffer.length) return;
+  const pid = document.getElementById('et-pid-input')?.value || 'unknown';
+  try {
+    const res = await fetch('http://localhost:5000/api/gaze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pid, samples: ET.gazeBuffer }),
+    });
+    const data = await res.json();
+    if (data.saved) {
+      console.log(`Gaze saved: ${data.path}`);
+    }
+  } catch (e) {
+    console.warn('Could not save gaze to backend (offline mode):', e.message);
+  }
+}
+
+/* ── Export CSV locally ── */
+function exportGaze() {
+  if (!ET.gazeBuffer.length) return;
+  const pid  = document.getElementById('et-pid-input')?.value || 'unknown';
+  const rows = ['ts,x,y,norm_x,norm_y,blink,participant_id'];
+  ET.gazeBuffer.forEach(s => {
+    rows.push(`${s.ts},${s.x},${s.y},${s.nx},${s.ny},${s.blink},${s.pid}`);
+  });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `gaze_${pid}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     BACKEND INTEGRATION LAYER
+     Replaces hardcoded data with live fetches from Flask on http://localhost:5000
+     Add this block at the end of the existing dashboard.html <body>
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+  const API = 'http://localhost:5000/api';
+  let backendOnline = false;
+
+  /* ── Fetch helper ── */
+  async function apiFetch(path) {
+    const res = await fetch(API + path);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  /* ── Show backend status badge ── */
+  function setBackendBadge(online) {
+    backendOnline = online;
+    const topbar = document.querySelector('.topbar-right');
+    let badge = document.getElementById('backend-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'backend-badge';
+      badge.className = 'badge';
+      topbar.prepend(badge);
+    }
+    badge.textContent = online ? '⬤ backend live' : '⬤ offline (demo data)';
+    badge.style.background = online ? '#e1f5ee' : '#fcebeb';
+    badge.style.color       = online ? '#0f6e56' : '#a32d2d';
+  }
+
+  /* ── Update metric cards ── */
+  function updateMetrics(status) {
+    const cards = document.querySelectorAll('.metric-card');
+    if (cards.length < 4) return;
+    cards[0].querySelector('.metric-value').innerHTML =
+      `${status.n_participants} <span style="font-size:13px;color:var(--text-tertiary)">/ ${status.n_target}</span>`;
+    cards[0].querySelector('.metric-sub').textContent =
+      `${status.n_complete} complete · ${status.n_active} active`;
+    cards[1].querySelector('.metric-value').textContent = status.clips_rated;
+    cards[3].querySelector('.metric-value').textContent = status.data_hours + 'h';
+  }
+
+  /* ── Update participants table ── */
+  function updateParticipants(participants) {
+    const lbl = { done:'complete', active:'in progress', pending:'not started' };
+
+    /* sessions view table */
+    const tbody = document.getElementById('sessions-tbody');
+    if (tbody) {
+      tbody.innerHTML = participants.map(p => `
+        <tr>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${p.id}</td>
+          <td><span class="status-dot status-${p.status}"></span>
+              <span style="color:var(--text-secondary)">${lbl[p.status]}</span></td>
+          <td style="font-family:'JetBrains Mono',monospace">${p.block}</td>
+          <td style="font-family:'JetBrains Mono',monospace">${p.clips}/48</td>
+          <td style="font-family:'JetBrains Mono',monospace">${p.isc !== null && p.isc !== undefined ? parseFloat(p.isc).toFixed(2) : '—'}</td>
+          <td style="color:var(--text-tertiary);font-size:11px">${p.date}</td>
+        </tr>`).join('');
+    }
+
+    /* overview inner tab (first 6) */
+    const innerBody = document.getElementById('inner-tab-body');
+    const activeTab = document.querySelector('.tab.active');
+    if (innerBody && activeTab && activeTab.textContent.includes('Recent')) {
+      innerBody.innerHTML = `
+        <table class="participant-table">
+          <thead><tr><th>Participant</th><th>Status</th><th>Clips</th><th>ISC</th></tr></thead>
+          <tbody>
+            ${participants.slice(0,6).map(p => `
+              <tr>
+                <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${p.id}</td>
+                <td><span class="status-dot status-${p.status}"></span>
+                    <span style="color:var(--text-secondary)">${lbl[p.status]}</span></td>
+                <td style="font-family:'JetBrains Mono',monospace">${p.clips}/48</td>
+                <td style="font-family:'JetBrains Mono',monospace">${p.isc !== null && p.isc !== undefined ? parseFloat(p.isc).toFixed(2) : '—'}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    /* next participant in launch panel */
+    const pending = participants.filter(p => p.status === 'pending');
+    const nextPid = pending.length > 0 ? pending[0].id : 'P' + String(participants.length + 1).padStart(3,'0');
+    const launchPid = document.querySelector('.launch-pid');
+    if (launchPid) launchPid.textContent = `Next participant: ${nextPid}`;
+
+    /* wire launch button */
+    const launchBtn = document.querySelector('.launch-btn');
+    if (launchBtn) {
+      launchBtn.onclick = async () => {
+        if (!backendOnline) { alert('Backend is offline. Run start_dashboard.bat first.'); return; }
+        if (!confirm(`Launch experiment for ${nextPid}?`)) return;
+        try {
+          const res = await fetch(`${API}/launch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pid: nextPid, session: '001' }),
+          });
+          const data = await res.json();
+          if (data.error) {
+            alert(`Launch failed:\n\n${data.error}\n\n${data.stderr || ''}`);
+            return;
+          }
+          alert(`Session launched for ${nextPid} (process ${data.process_id})`);
+        } catch (err) {
+          alert('Could not reach backend: ' + err.message);
+        }
+      };
+    }
+  }
+
+  /* ── Update stimuli ── */
+  function updateStimuli(data) {
+    const body = document.getElementById('stimuli-body');
+    if (!body || !data.clips || !data.clips.length) return;
+    const genreColor = window.GENRE_COLOR || {};
+    const genreBg    = window.GENRE_BG_L  || {};
+    body.innerHTML = data.clips.map(c => {
+      const g = (c.stim_id || '').match(/_([a-z]+)\./)?.[1] || 'unknown';
+      return `
+        <div class="clip-row">
+          <div class="entropy-dot" style="background:${genreColor[g] || '#888'}"></div>
+          <span class="clip-name">${c.stim_id || '—'}</span>
+          <span class="clip-genre" style="background:${genreBg[g] || '#eee'};color:${genreColor[g] || '#555'}">${g}</span>
+          <span class="clip-stat">30s</span>
+          <span class="clip-stat">−23 LUFS</span>
+        </div>`;
+    }).join('');
+  }
+
+  /* ── Update ISC bars (overview) ── */
+  function updateISCBars(data) {
+    const panel = document.getElementById('isc-panel');
+    if (!panel || !data.genres || !data.genres.length) return;
+    const genreColor = window.GENRE_COLOR || {};
+    panel.innerHTML = data.genres.map(g => `
+      <div class="isc-bar-wrap">
+        <div class="isc-bar-label">
+          <span style="display:flex;align-items:center;gap:5px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${genreColor[g.genre]||'#888'};display:inline-block"></span>
+            ${g.genre}
+          </span>
+          <span>${parseFloat(g.mean_isc).toFixed(2)}</span>
+        </div>
+        <div class="isc-bar-track">
+          <div class="isc-bar-fill" style="width:0%;background:${genreColor[g.genre]||'#888'}" data-target="${g.mean_isc*100}"></div>
+        </div>
+      </div>`).join('');
+    setTimeout(() => {
+      document.querySelectorAll('.isc-bar-fill').forEach(el => {
+        el.style.width = el.dataset.target + '%';
+      });
+    }, 60);
+  }
+
+  /* ── Update scatter chart with real clip data ── */
+  function updateScatterChart(data) {
+    const canvas = document.getElementById('scatterChart');
+    if (!canvas || !data.clips || !data.clips.length) return;
+    const genreColor = window.GENRE_COLOR || {};
+    const GENRES = window.GENRES || [];
+
+    const existing = Chart.getChart(canvas);
+    if (existing) existing.destroy();
+
+    const datasets = GENRES.map(g => ({
+      label: g,
+      data: data.clips
+        .filter(c => c.genre === g && c.mean_arousal !== null)
+        .map(c => ({ x: parseFloat(c.entropy || 0), y: parseFloat(c.mean_arousal) })),
+      backgroundColor: (genreColor[g] || '#888') + 'cc',
+      pointRadius: 7, pointHoverRadius: 9,
+    }));
+
+    new Chart(canvas, {
+      type: 'scatter',
+      data: { datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { title: { display:true, text:'Entropy (H)', color:'#9a9a94', font:{size:11} }, min:0, max:1, grid:{color:'rgba(128,128,128,0.1)'} },
+          y: { title: { display:true, text:'Mean arousal', color:'#9a9a94', font:{size:11} }, min:-1, max:1, grid:{color:'rgba(128,128,128,0.1)'} },
+        },
+      }
+    });
+  }
+
+  /* ── Main boot — try backend, fall through to demo data ── */
+  async function boot() {
+    try {
+      const status = await apiFetch('/status');
+      setBackendBadge(true);
+      updateMetrics(status);
+
+      /* Fire remaining fetches in parallel */
+      const [participants, stimuli, isc, results] = await Promise.allSettled([
+        apiFetch('/participants'),
+        apiFetch('/stimuli'),
+        apiFetch('/isc'),
+        apiFetch('/results/overview'),
+      ]);
+
+      if (participants.status === 'fulfilled') updateParticipants(participants.value);
+      if (stimuli.status     === 'fulfilled') updateStimuli(stimuli.value);
+      if (isc.status         === 'fulfilled') updateISCBars(isc.value);
+      if (results.status     === 'fulfilled') updateScatterChart(results.value);
+
+    } catch {
+      /* Backend not running — dashboard uses demo data already rendered */
+      setBackendBadge(false);
+    }
+  }
+
+  /* Expose genre maps to integration layer (defined in first <script>) */
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(boot, 200);   /* slight delay so first script finishes init */
+  });
+})();
+</script>

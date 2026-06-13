@@ -1,0 +1,11 @@
+data/
+stimuli/
+stimuli_normalized/
+stimuli_trimmed/
+stimuli_looped/
+__pycache__/
+*.pyc
+*.log
+lastrun.py
+.vscode/
+*.db
